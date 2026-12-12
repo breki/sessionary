@@ -33,7 +33,7 @@ pub fn tasks_config() -> rustbase_xtask::Config {
              instructions still name it as the file to delete",
         ),
         Exempt::new(
-            "crates/sessionary/Cargo.toml",
+            "crates/rustbase/Cargo.toml",
             "the version file, quoted throughout canon; a derived \
              project renames its crate",
         ),
@@ -61,7 +61,7 @@ mod tests {
             .collect();
         for p in [
             "scripts/e2e.sh",
-            "crates/sessionary/Cargo.toml",
+            "crates/rustbase/Cargo.toml",
             "docs/developer/backfeed-ledger.toml",
         ] {
             assert!(paths.contains(&p), "{p} not exempt: {paths:?}");

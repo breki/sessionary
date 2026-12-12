@@ -3,7 +3,7 @@ description: Sync upstream template changes into this project
 allowed-tools: Bash(git remote:*), Bash(git fetch:*), Bash(git log:*), Bash(git diff:*), Bash(git show:*), Bash(git rev-parse:*), Bash(git status:*), Bash(cargo xtask validate*), Bash(cargo -q xtask validate*), Bash(cargo xtask sync-candidates:*), Bash(cargo -q xtask sync-candidates:*), Read, Edit, Write, Grep, Glob, AskUserQuestion
 ---
 
-Sync changes from the upstream sessionary template into
+Sync changes from the upstream rustbase template into
 this project.
 
 ## Instructions
@@ -15,7 +15,7 @@ this project.
 2. **Check preconditions**:
    - Run `git status` -- abort if there are uncommitted
      changes. Tell the user to commit or stash first.
-   - Check if `origin` URL contains `breki/sessionary`.
+   - Check if `origin` URL contains `breki/rustbase`.
      If so, this IS the template repo -- inform the user
      and offer only to update `.template-sync.toml` to
      the current HEAD (mark as synced).
@@ -166,7 +166,7 @@ this project.
    - If the file is **new in the template**: add it
    - If the file was **deleted in the template**: ask
      the user whether to remove it
-   - If the file uses `sessionary` naming that the project
+   - If the file uses `rustbase` naming that the project
      has renamed: detect the project's actual crate name
      from `Cargo.toml` and adapt template references
      accordingly
@@ -193,14 +193,14 @@ this project.
 9. **Update sync marker** -- Edit `.template-sync.toml`:
    - Set `last-synced` to `template/main` HEAD SHA
    - Set `last-synced-version` to the version from the
-     template's `crates/sessionary/Cargo.toml` at that SHA
-     (use `git show template/main:crates/sessionary/Cargo.toml`
+     template's `crates/rustbase/Cargo.toml` at that SHA
+     (use `git show template/main:crates/rustbase/Cargo.toml`
      to read it).
      **Windows note:** the `<rev>:<path>` form of
      `git show` can fail on Windows shells that mangle
      the `:` separator (the error surfaces with a `;`
      in place of the `:`). If that happens, fall back
-     to `git show template/main -- crates/sessionary/Cargo.toml`
+     to `git show template/main -- crates/rustbase/Cargo.toml`
      or use `git diff template/main -- <path>` to read
      the file at the tip; both keep the path as a
      separate argument and sidestep the colon
@@ -251,7 +251,7 @@ When `.template-sync.toml` does not exist:
 - NEVER apply changes without user confirmation
 - Always preserve project-specific customizations when
   merging
-- Adapt `sessionary` references to the project's actual
+- Adapt `rustbase` references to the project's actual
   name when applying template changes
 - All text files must use LF line endings
 - The divergence cross-reference in step 5 is

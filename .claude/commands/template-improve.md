@@ -1,9 +1,9 @@
 ---
-description: Log feedback for the sessionary template, or sweep commits for it
+description: Log feedback for the rustbase template, or sweep commits for it
 allowed-tools: Read, Write, Edit, Grep, AskUserQuestion, Bash(cargo xtask feedback-add:*), Bash(cargo -q xtask feedback-add:*), Bash(git log:*), Bash(git status:*), Bash(git diff:*), Bash(git show:*)
 ---
 
-Log observations about the sessionary template in
+Log observations about the rustbase template in
 `docs/developer/template-feedback.md`.
 
 Entry placement, date stamping, ID minting, and dedup are

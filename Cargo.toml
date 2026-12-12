@@ -65,7 +65,7 @@ opt-level = 1
 #   crate into many small units, which limits LLVM's
 #   cross-unit inlining and other interprocedural
 #   optimisations. Empirical runtime cost in one
-#   sessionary-derived webapp (Ledgerstone) was <5%, but
+#   rustbase-derived webapp (Ledgerstone) was <5%, but
 #   workloads vary -- benchmark before relying on the
 #   number.
 #

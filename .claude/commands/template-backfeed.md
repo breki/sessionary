@@ -1,10 +1,10 @@
 ---
-description: Apply template-improvement suggestions from a downstream sessionary project back into this template
+description: Apply template-improvement suggestions from a downstream rustbase project back into this template
 allowed-tools: Bash(git remote get-url:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(ls:*), Bash(cargo xtask validate*), Bash(cargo -q xtask validate*), Bash(cargo xtask check*), Bash(cargo -q xtask check*), Bash(cargo xtask backfeed-diff:*), Bash(cargo -q xtask backfeed-diff:*), Bash(cargo xtask backfeed-record:*), Bash(cargo -q xtask backfeed-record:*), Bash(cargo xtask feedback-add:*), Bash(cargo -q xtask feedback-add:*), Read, Edit, Write, Grep, Glob, AskUserQuestion
 ---
 
 Apply template-improvement feedback that a downstream
-sessionary-derived project logged in its
+rustbase-derived project logged in its
 `docs/developer/template-feedback.md` back into **this**
 template repo. This is the inverse of `/template-sync`:
 sync pulls upstream changes into downstream; backfeed
@@ -18,7 +18,7 @@ provided, ask via `AskUserQuestion`.
 
 1. **Confirm this is the template repo.** Check
    `git remote get-url origin` -- it must contain
-   `breki/sessionary` (case-insensitive). If not, this
+   `breki/rustbase` (case-insensitive). If not, this
    command is being run from a derived project; abort
    with a note that backfeed only runs from the
    template itself.
@@ -30,14 +30,14 @@ provided, ask via `AskUserQuestion`.
      leading prefix, and reject paths that resolve
      outside a sensible workspace root. Use
      `ls <path>/.template-sync.toml` to confirm the
-     downstream is actually a sessionary derivative.
+     downstream is actually a rustbase derivative.
    - Read `<path>/.template-sync.toml` and verify
      its `repo` value, after normalization
      (stripping optional trailing `/` and `.git`
      suffix), equals
      `https://github.com/breki/rustbase`. Abort on
      mismatch -- the downstream does not claim to
-     be a sessionary derivative, so its feedback
+     be a rustbase derivative, so its feedback
      should not be auto-applied.
    - Read `<path>/.git/HEAD` directly, only as a
      sanity check the path is a git repo. CLAUDE.md
@@ -267,10 +267,10 @@ provided, ask via `AskUserQuestion`.
 
     **Ledger key / worktree layouts.** The ledger keys
     the downstream by the final path component. For a
-    worktree-style checkout like `../example-c/main`
+    worktree-style checkout like `../ledgerstone/main`
     that basename is a branch (`main`) -- a poor,
     collision-prone key. Pass `--name <project>` (e.g.
-    `--name example-c`) to both `backfeed-diff` and
+    `--name ledgerstone`) to both `backfeed-diff` and
     `backfeed-record` so the ledger entry is keyed by
     the real project name. Use the same `--name` on
     every run for that downstream.
