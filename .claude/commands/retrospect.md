@@ -11,7 +11,7 @@ critique the diff -- the retrospective critiques the
 *way* the diff was produced.
 
 Invoke this skill either:
-- **Automatically** at the end of `/commit` step 8
+- **Automatically** at the end of `/commit` step 9
   (which delegates to this skill).
 - **Manually** at any time -- mid-session, after a
   failed attempt, before a hand-off -- when you want
@@ -22,7 +22,7 @@ Invoke this skill either:
 
 **Recursive workflow-only skip.** When invoked
 automatically from `/commit` and the just-committed
-diff is entirely under `.claude/**` or `CLAUDE.md`,
+diff is entirely under `.claude/**`, `.agents/**` or `CLAUDE.md`,
 skip silently. Those sessions ARE the workflow
 authoring -- any "improvements" loop back to the
 files just shipped. `docs/**` and `README.md`

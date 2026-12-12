@@ -139,9 +139,9 @@ points in the workflow.
 
 ### Existing Hooks
 
-- **Stop hook** (`.claude/hooks/stop-check.sh`): runs
-  `cargo xtask validate` when Rust files have been
-  modified, blocking stop if checks fail.
+- **Stop hook** (`.claude/hooks/stop-check.sh`): runs the fast subset
+  documented in that script when Rust files change. This is not a full
+  validation pass; coverage and duplication still require full validation.
 
 ## Checklist for New Scripts
 

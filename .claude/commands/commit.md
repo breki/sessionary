@@ -1,24 +1,15 @@
 ---
-description: Commit current changes following project conventions
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git tag --list:*), Bash(git add:*), Bash(git commit:*), Bash(scripts/e2e.sh*), Bash(cargo xtask*), Bash(cargo -q xtask*), Read, Edit, AskUserQuestion, Skill(retrospect)
+description: Run all three reviewers, resolve findings, then commit
 ---
 
 Commit the current changes following the project's git commit
 conventions.
 
-`/commit` is a save-point, not a release event. It does **not**
-bump the version, sync `Cargo.lock`, or run
-`cargo xtask validate`. Those belong to `/release`, which is
-invoked separately (and is required before
-`cargo xtask deploy`). `/commit` itself never runs
-`cargo xtask validate`; if you want the full gate on a
-work-in-progress, run it manually at your own shell (outside
-this flow). `/release` runs it as the authoritative release
-gate.
-
-`/commit` does no reviewing either. Run `/review` first when
-you want the work hardened; `CLAUDE.md` under **Reviewing is
-its own process** says why the two are separate.
+`/commit` always runs the mandatory review procedure in
+`.claude/commands/review.md` before creating a commit. It does
+not bump the version or rewrite lockfiles as release bookkeeping.
+Run the relevant checks that the review procedure requires.
+`/release` owns version changes and release gates.
 
 ## Instructions
 
@@ -103,7 +94,25 @@ its own process** says why the two are separate.
    files (.env, credentials, etc.). Include the
    changelog if updated.
 
-7. **Commit** using this exact format (use HEREDOC):
+7. **Mandatory three-reviewer pass** -- invoke `/review --staged`
+   for the exact proposed commit. Run Artisan, Red Team and Fresh
+   Reader as separate agents, sequentially, including for docs-only
+   and workflow-only changes. Follow its snapshot, fix, validation
+   and stopping rules. Do not substitute self-review or omit a
+   reviewer. Do not create fix commits inside this pass.
+
+   Re-stage only intended fixes before the next stage. Resolve all
+   blocking findings and report any nonblocking deferred findings.
+   If a reviewer cannot run or a blocker remains, stop before
+   committing and report the reason. A prior manual review does not
+   replace this pass. If any change occurs after the completed pass,
+   run a new pass over the final proposed commit.
+
+   Confirm the final index and `HEAD` match the recorded reviewed pair and
+   run `git diff --cached --check`. Commit only the staged files;
+   leave unrelated work untouched.
+
+8. **Commit** using this exact format (use HEREDOC):
 
 ```bash
 git commit -m "$(cat <<'EOF'
@@ -111,12 +120,12 @@ git commit -m "$(cat <<'EOF'
 
 <body>
 
-AI-Generated: Claude Code (<ModelName> <YYYY-MM-DD>)
+AI-Generated: <actual agent> (<actual model> <YYYY-MM-DD>)
 EOF
 )"
 ```
 
-8. **Workflow retrospective** -- delegate to
+9. **Workflow retrospective** -- delegate to
     `/retrospect` (runs *after* the commit lands so
     it cannot block shipping).
 
@@ -124,8 +133,7 @@ EOF
     rules: the four buckets (Efficiency / Quality /
     Speed / Cleanup), `[trivial]` vs `[propose]` tagging,
     the offer to auto-apply trivial findings, and
-    the recursive-skip carve-out for workflow-only
-    diffs (`.claude/**` / `CLAUDE.md` only). See
+    the recursive-skip rule for workflow-only diffs. See
     `.claude/commands/retrospect.md` for the full
     contract.
 

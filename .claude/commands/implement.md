@@ -82,16 +82,10 @@ when the item is done (Phase 3).
 Follow the project rules in `CLAUDE.md`. In
 particular:
 
-- **TDD applies to behaviour change.** For new logic
-  in existing code or a bug fix in shipped code,
-  write the failing test first. For structural
-  additions (new self-contained module, new helper,
-  new enum variant with no callers yet), test and
-  implementation may land together as one unit --
-  the pre-impl failure step adds no signal there.
-  When in doubt, prefer the behaviour-change
-  discipline. See `CLAUDE.md` "Test-Driven
-  Development" for the full rule.
+- **TDD applies to behavior, including new helpers and modules with logic.**
+  Write a failing test first. Only pure data declarations with derived
+  traits and no behavior may land with their tests as one unit. Follow
+  `CLAUDE.md` under **Test-Driven Development**.
 - **Test level -- prefer the cheapest that proves
   the behaviour.** Rust unit tests for library
   logic, integration tests for CLI behaviour,
@@ -159,19 +153,9 @@ particular:
    deployment-affecting changes consider running
    `cargo xtask deploy` against a staging target.
 
-6. **Review, if you want the work hardened.** Run
-   `/review` before committing; it is a separate
-   process from `/commit` (see `CLAUDE.md` under
-   **Reviewing is its own process**). It comes after
-   step 5 on purpose: verification can reshape the
-   design, and reviewers should not read code that is
-   about to change. Reshaping is likely with inference /
-   heuristic logic, open clarifying questions, user data the agent
-   has not seen, or an undo / inverse /
-   optimistic-concurrency path -- a shape an adversarial
-   review routinely overturns, because it looks right
-   for the simple case and breaks the recurring or
-   concurrent one.
+6. Finish verification before committing. The mandatory three-reviewer
+   pass runs inside `/commit` after the intended files are staged.
+   A standalone `/review` can help earlier, but does not replace that pass.
 
 7. Commit with `/commit`.
 

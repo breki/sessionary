@@ -1,10 +1,10 @@
 ---
-description: Code reviewers -- which run and how; the reference /review follows
+description: Mandatory commit reviewers and their canonical briefs
 ---
 
 # Code reviewers (which run, and how)
 
-Three reviewers are available to `/review`. Their personas live
+Three reviewers run for every commit through `/review`. Their personas live
 as first-class subagents in `.claude/agents/`. This file defines
 *which* reviewers run, *when*, and *how* to spawn them; the
 review criteria live in the agent files, and the sequence, lanes
@@ -36,16 +36,16 @@ it does from the files alone. Both of the first two already know
 what the change is for, so neither can notice that the code
 never says.
 
-**An edit to an agent file takes effect on the next session,
-not this one.** Claude Code reads `.claude/agents/` at startup,
-so a new agent cannot be used in the session that created it,
-and a round reviewing its own agent files judges them with the
-previous version's brief. Say so in the summary when it applies.
+**Use the current on-disk brief.** A runtime may cache agent files at
+startup; pass the updated brief explicitly when needed and disclose a
+limitation if the runtime cannot honor it. Codex uses separate agents with
+these same briefs and read-only instructions; its tool restrictions are
+instructions, not the Claude Code harness restrictions described above.
 
 ## When to run
 
-Judge the change as a whole and sort it into one of two kinds.
-`/review` under **Which stages run** turns that into stages.
+All three reviewers run for every commit. The categories below help each
+reviewer choose relevant criteria; they are not skip conditions.
 
 **Code.** Rust (`.rs`, `.toml`), frontend (`.svelte`, `.js`,
 `.ts`, `.css`), config (`playwright.config.ts`,
@@ -55,12 +55,10 @@ infrastructure files (`.service`, `Dockerfile`,
 `docker-compose.yml`, `.conf`, `.nginx`, `.env.example`, ...).
 Never skip a review for a "straightforward" change.
 
-**Everything else** -- documentation, `CLAUDE.md` and anything
-under `.claude/**`. Review it when the changed files include
-something a person lands on: `README.md`, `docs/*.md`, a module
-doc, a command or agent file. The reviewers' own backlogs
-(`docs/developer/*-log.md`) are exempt; `/review` under
-**Snapshot** subtracts them.
+**Everything else** -- documentation, `CLAUDE.md`, `.agents/**`,
+`.claude/**`, and reviewer backlogs. Artisan applies its Canon and
+documentation category; Red Team checks false or unsafe instructions;
+Fresh Reader checks comprehension.
 
 ## How to spawn
 
@@ -74,23 +72,20 @@ Give each spawn:
 
 1. A one-line description of what the change does.
 2. What **Diff handoff** below says to give that reviewer.
-3. Nothing about the report format. Each agent file states its
+3. Its current on-disk brief. Each agent file states its
    own (`AQ-<n>`, `RT-<n>`, `FR-<n>`, each with a
    **Consequence** field); asking for another shape is how a
    report comes back without the IDs `/review` cites.
 
 ## Diff handoff
 
-`artisan` and `red-team` are handed the snapshot path `/review`
-writes under **Snapshot**, and told the tree may have moved
-since. `artisan` has no shell, so say plainly that the path names
-a file to read. **Never `/tmp`**: under Git Bash on Windows that
-resolves outside the workspace, where the operator cannot see
-it. Snapshots live under `target/`.
+`artisan` and `red-team` receive the diff and complete source snapshot
+paths written under `/review`'s **Snapshot** heading. Tell them the live
+tree may have moved. Snapshots live under `target/` in the workspace.
 
-`fresh-reader` is handed the changed-file list instead and reads
-those files as they stand; pointing it at a diff defeats the
-point of having it.
+`fresh-reader` receives the changed-file list and complete source snapshot,
+and reads those copies whole. Start it without conversation history or
+earlier findings; pointing it at a diff defeats the point of having it.
 
 Each agent's final message *is* its report (a plain-text finding
 list, or "No issues found."), consumed by `/review` -- not

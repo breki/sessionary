@@ -37,7 +37,7 @@ sessionary/
   .github/
     workflows/
       ci.yml            # test + fmt + clippy on 3 OS
-      release.yml       # 5-target binary releases
+      release.yml       # release quality gates
   crates/
     sessionary/           # core library + CLI binary
       src/
@@ -46,24 +46,15 @@ sessionary/
           main.rs       # CLI entry point
       tests/
         integration_test.rs
-    rustbase-updater/   # self-upgrade engine as a library
-      src/
-        lib.rs          # App trait (per-application identity)
-        engine.rs       # poll, retry, Backend trait
     sessionary-web/       # Axum web server (optional)
       src/
         main.rs         # server entry point
         api/
           mod.rs        # router + API handlers
-    rustbase-xtask/     # shared xtask gates as a library
-      src/
-        lib.rs          # Config (per-project settings)
-        dep_age.rs      # dependency cooldown (+ gate,
-                        # preflight, io submodules)
   frontend/             # Svelte 5 + Vite (optional)
     src/
       App.svelte        # root component
-      main.js           # bootstrap
+      main.ts           # bootstrap
       app.css           # global styles
   e2e/
     tests/              # Playwright E2E tests
@@ -118,8 +109,8 @@ Not published. Provides `cargo xtask` commands:
 | Coverage | 90% overall, 85% per module |
 | Unsafe code | Forbidden (`#[forbid(unsafe_code)]`) |
 
-All gates enforced by `cargo xtask validate` and
-the Claude Code Stop hook.
+All gates run through `cargo xtask validate`. The Stop hook runs only
+the fast subset described in `.claude/hooks/stop-check.sh`.
 
 ## Frontend Architecture
 

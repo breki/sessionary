@@ -1,6 +1,5 @@
 ---
 description: Cut a SemVer release from accumulated [Unreleased] CHANGELOG entries
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git commit:*), Bash(git tag:*), Bash(git describe:*), Bash(cargo xtask validate*), Bash(cargo -q xtask validate*), Bash(cargo xtask audit*), Bash(cargo -q xtask audit*), Bash(cargo clippy:*), Bash(rustc -vV), Bash(rustup target list:*), Bash(rustup target add:*), Bash(cargo update:*), Bash(cargo xtask changelog*), Bash(cargo -q xtask changelog*), Bash(cargo xtask version-sync*), Bash(cargo -q xtask version-sync*), Bash(cargo xtask verify-release-tag*), Bash(cargo -q xtask verify-release-tag*), Bash(git ls-files:*), Read, Edit, AskUserQuestion
 ---
 
 Cut a SemVer release: bump the version, promote the
@@ -176,6 +175,9 @@ the deploy task refuses to ship a `HEAD` that is not on a
      shows one of those as untracked, stop and ask the
      operator: an untracked draft is not release
      bookkeeping.
+   - Run `/review --staged` with all three reviewers and resolve
+     blockers before committing. Release bookkeeping has no review
+     exemption. Verify the index still matches the reviewed tree.
    - Commit directly with `git commit` (do **not** route
      through `/commit` -- a release commit is a
      single-purpose bookkeeping commit; this

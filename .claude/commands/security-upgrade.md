@@ -109,7 +109,7 @@ branch first, as their own commit, pushed or merged. An edited file
 on this branch would be committed with the upgrade, the order the
 gate refuses. Until the line is committed it waives
 nothing, so the local run in step 3 passes the same pins in the
-cooldown's allow variable: `RUSTBASE_DEP_AGE_ALLOW` here, renamed
+cooldown's allow variable: `SESSIONARY_DEP_AGE_ALLOW` here, renamed
 `<NAME>_DEP_AGE_ALLOW` in a derived project (the gate's failure
 hint prints the real name).
 
@@ -125,7 +125,7 @@ asks for it.
 ### 3. Verify
 
 ```bash
-RUSTBASE_DEP_AGE_ALLOW=<pins> cargo -q xtask validate   # step 2's variable
+SESSIONARY_DEP_AGE_ALLOW=<pins> cargo -q xtask validate   # step 2's variable
 cargo -q xtask audit
 ```
 

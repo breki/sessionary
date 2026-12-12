@@ -9,7 +9,7 @@ Run the full validation pipeline with concise output.
 
 `/validate` -- run every gate listed under **Definition of Done**
 in `CLAUDE.md`, in the order `step::standard`
-(`crates/rustbase-xtask/src/step.rs`) gives, with the frontend
+(from the published `rustbase-xtask` library) gives, with the frontend
 gates `xtask/src/validate.rs` inserts after Deny
 
 `/validate --skip <gate>` -- leave a gate out, by its subcommand

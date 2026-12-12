@@ -34,9 +34,11 @@ The current code is a template scaffold; discovery is not implemented yet.
 |-------|---------|
 | `crates/sessionary` | Core library and CLI binary |
 | `crates/sessionary-web` | Axum web server (optional) |
-| `crates/rustbase-xtask` | Shared xtask gates, as a library published on crates.io (`docs/xtask-library.md`) |
-| `crates/rustbase-updater` | Self-upgrade engine for apps updating from signed release tags, a library published on crates.io (`crates/rustbase-updater/README.md`) |
 | `xtask` | Build automation (calls `rustbase-xtask`) |
+
+Shared gates come from the published `rustbase-xtask` dependency;
+see `docs/xtask-library.md`. Shared-library source belongs upstream,
+not in this workspace. The unused updater library is not a dependency.
 
 The web crate is optional. For a CLI-only project,
 follow these steps in order -- the ordering matters
@@ -195,6 +197,11 @@ files (`package.json`, `package-lock.json`, and the hidden
 latter resolves relative `file:` specifiers against the
 caller's cwd and can re-anchor / re-create the junction.
 
+The manual backend command uses port 3000 unless `--port` is supplied;
+it does not read `.ports`. After changing `backend_port`, pass the same
+value explicitly, for example `cargo run -p sessionary-web -- --port 3100`.
+The Vite proxy and `build.ps1` do read `.ports`.
+
 ### E2E Testing
 
 First time on a machine, install the harness from the repo
@@ -229,7 +236,7 @@ resolves the ports the same way `e2e.sh` does and pushes
 them to both webServers, so a bare `npx playwright test`
 (no `e2e.sh`) self-isolates identically.
 
-**All four ports come from `.ports`** (copy from
+**The launch scripts read `.ports`** (copy from
 `.ports.sample`): `backend_port` / `frontend_port` for dev,
 `e2e_backend_port` / `e2e_frontend_port` for the harness;
 each falls back to its default. `E2E_BACKEND_PORT` /
@@ -470,26 +477,9 @@ new path and that the surrounding code was indeed
 not already covering it. Run `cargo xtask test`
 after each step to confirm the cycle.
 
-**Structural addition** -- a new self-contained
-module, a new helper function, a new enum variant
-with no callers yet, a new xtask subcommand with
-embedded unit tests:
-
-Write test and implementation together as a single
-unit. The whole unit lands or doesn't. Strict
-red/green here is theatre: the test and impl get
-written together regardless, because the unit is
-too small to meaningfully fail-then-pass, and the
-`unimplemented!()`-stub-first dance adds no signal.
-
-Scope this carve-out narrowly to **pure data
-declarations** -- enums/structs with derived traits
-and no behaviour. The moment a "new module" or
-"new helper" carries real logic (an `apply`/`inverse`,
-a branch, a match), it is a behaviour change: write
-the failing test first, or you will ship uncovered
-branches and miss cases the after-the-fact test would
-have caught.
+**Pure data declarations** -- enums/structs with derived traits and no
+behavior may land with their tests as one unit. New modules, helpers and
+subcommands containing logic still require a failing test first.
 
 If you're unsure which case applies, default to the
 behaviour-change discipline. The cost of an
@@ -501,10 +491,8 @@ passed) is high.
 
 **All commits must go through the `/commit` skill.**
 Never use `git commit` directly. No "Co-Authored-By",
-no emoji. (The exceptions are `/release`, which makes one
-direct bookkeeping commit for the version bump, and the
-library's release procedure in `docs/xtask-library.md`, which
-does the same for `rustbase-xtask`.)
+no emoji. (The exception is `/release`, which makes one
+bookkeeping commit after the same mandatory review.)
 
 **When git has no author identity, ask for it.** Do not
 offer one inferred from earlier commits as the default: past
@@ -513,17 +501,10 @@ on this machine.
 
 Committing and releasing are separate:
 
-- **`/commit`** is a save-point. It updates the
-  `CHANGELOG.md` `[Unreleased]` block and commits. It does
-  **no reviewing** (see **Reviewing is its own process**
-  below). It does **not** bump the version, touch
-  `Cargo.lock`, or run `cargo xtask validate` -- multiple
-  commits land between releases, and forcing each one to
-  make a SemVer decision turns the version field into
-  accounting rather than a description of what users run.
-  `/commit` never runs `cargo xtask validate`; run it
-  manually at your own shell when you want the full gate on a
-  work-in-progress.
+- **`/commit`** updates the `CHANGELOG.md` `[Unreleased]`
+  block when appropriate, runs the mandatory review below,
+  validates the proposed changes, then commits. It does not
+  bump versions or rewrite lockfiles as release bookkeeping.
 - **`/release`** is the sole version-bumper. It infers the
   bump from the accumulated `[Unreleased]` entries
   (`**BREAKING:**` or a non-empty `### Removed` -> major,
@@ -549,30 +530,22 @@ Committing and releasing are separate:
   release" by the build, not by memory. Run `/release`
   first.
 
-### Reviewing is its own process
+### Mandatory review before every commit
 
-`/review` reviews, `/commit` commits, and neither calls the
-other. Nothing requires a review: reach for `/review` when you
-want work hardened before it becomes a commit, and skip it when
-you do not. A project that wants a review on every commit runs
-the two in sequence.
+Every commit requires Artisan, Red Team and Fresh Reader as
+separate reviewers, in that order. This includes docs-only,
+workflow-only and release-bookkeeping commits. The complete
+procedure is `.claude/commands/review.md`; `/commit` and
+`/release` invoke its staged mode before creating a commit.
+Self-review and an earlier full-repository audit do not replace
+this pass. Stop before committing if a reviewer cannot run or
+a blocking finding remains.
 
-The split is deliberate. Reviewing inside a commit makes every
-save-point a multi-round session -- fixes need their own
-commits, and the reviewers fire again on each -- and a
-save-point should be cheap.
-
-**The reviewers get an immutable target.** Reviewing a live
-working tree means reviewing something that changes while they
-read it, so `/review` writes a snapshot under `target/` and
-every reviewer reads that.
-
-**Another round only when the last one fixed a behaviour
-defect.** Reviewers always find something, so the stopping rule
-is agreement on what matters, not a clean sheet; a round's
-fixes make the next round's findings, so the count flattens
-well above zero. `/review` under **What earns another round**
-has the conditions and the three-round cap.
+Reviewers read immutable snapshots of the proposed staged tree.
+Fixes stay uncommitted during the pass. Validation, resnapshotting,
+convergence limits and final index verification follow the
+canonical review procedure. Codex uses the same reviewer briefs
+through its commit skill in `.agents/skills/commit/SKILL.md`.
 
 ## Definition of Done
 
@@ -610,7 +583,7 @@ just when the code compiles:
    is not counted, by design (`docs/xtask-library.md`).
 
    Items 4 and 5 default to `Thresholds::default()` in
-   `crates/rustbase-xtask/src/lib.rs`; a project
+   the published `rustbase-xtask` library; a project
    overrides them in `tasks_config()`
    (`xtask/src/helpers.rs`).
 6. **Frontend format** (Prettier), auto-fixed by default
@@ -747,7 +720,7 @@ a fresh empty `[Unreleased]` above it.
 | `/check` | Type-check all targets (compiles tests, runs none) |
 | `/test` | Run tests with agent-friendly output |
 | `/validate` | Full quality pipeline with stepwise progress |
-| `/commit` | Save-point commit with CHANGELOG entry (no review, no version bump) |
+| `/commit` | Mandatory three-reviewer pass, validation and commit; no version bump |
 | `/review` | Three reviewers in sequence, one lane each, against an immutable snapshot; commits nothing |
 | `/issue` | Work a GitHub issue end to end: verify, plan, TDD, review, PR (needs `gh`) |
 | `/ask` | Re-put the last decision raised in prose as a structured question |
@@ -763,7 +736,7 @@ a fresh empty `[Unreleased]` above it.
 | `/architect` | Project overview and architecture guide |
 | `/web-dev` | Axum, Svelte 5, Vite, Playwright patterns |
 | `/html-report` | Produce a self-contained local HTML report from the in-repo template (never a cloud Artifact) |
-| `/template-improve` | Log feedback for the sessionary template |
+| `/template-improve` | Log feedback for the rustbase template |
 | `/template-sync` | Sync upstream template changes |
 | `/template-backfeed` | Apply downstream feedback back into this template (template repo only) |
 
@@ -868,10 +841,9 @@ feature off and with each feature alone. A helper that only
 one group uses but that sits outside it fails the all-off
 pass. A group that needs another fails when it runs alone.
 
-A shared gate goes into the library's list,
-`step::standard` (`crates/rustbase-xtask/src/step.rs`), which
-also fixes the order, and its subcommand into `cli::LibCommand`
-(`crates/rustbase-xtask/src/cli.rs`), which `xtask`'s
+A shared gate belongs upstream in the library's `step::standard`
+list, which also fixes the order, and its subcommand in
+`cli::LibCommand`, which `xtask`'s
 `XCommand` flattens in. A shared gate behind a library feature
 stays out of that list: it offers its own `steps()`, which the
 project places, as `xtask/src/validate.rs` places
@@ -1031,7 +1003,7 @@ For any script that runs more than ~30 seconds
   substitution on exit, so the trailing trap output (often
   the most important lines) is silently truncated without
   the wait. A `cargo xtask` command needs no shell `tee`, and
-  so has no wait problem: `tee::Tee` in `crates/rustbase-xtask`
+  so has no wait problem: the published library's `tee::Tee`
   gives it the same copy in `target/<name>.log`. `validate`
   uses it for
   `target/validate.log` (its step lines and the failure,
@@ -1165,7 +1137,7 @@ Five `cargo xtask` commands guard the dependency tree:
   (which runs it late) it only **warns** and the gate passes --
   which is why `/release` also runs the standalone command. Each
   audit is stopped after three minutes, and a stopped one counts
-  the same as an unreachable DB. `RUSTBASE_AUDIT_TIMEOUT_SECS` gives
+  the same as an unreachable DB. `SESSIONARY_AUDIT_TIMEOUT_SECS` gives
   it longer, for the first run on a machine, when cargo-audit
   downloads the whole RustSec advisory database (later runs only
   update it). The prefix is the name `tasks_config()` passes to
@@ -1281,9 +1253,9 @@ must not block every later change, including its fix); it is
 printed with any failing run's message instead.
 
 For a run before the waiver is committed, the
-**`RUSTBASE_DEP_AGE_ALLOW`** env var (`name@version`,
+**`SESSIONARY_DEP_AGE_ALLOW`** env var (`name@version`,
 comma-separated) waives locally -- e.g.
-`RUSTBASE_DEP_AGE_ALLOW=serde@1.0.999 cargo xtask validate` --
+`SESSIONARY_DEP_AGE_ALLOW=serde@1.0.999 cargo xtask validate` --
 and CI also reads it from the maintainer-set repository variable
 of that name (Settings, then Variables).
 
@@ -1300,7 +1272,7 @@ workflow: run the update, then either wait out the cooldown
 before committing, or, once you've reviewed the flagged
 versions, bulk-approve them: one `.dep-age-allow` line each,
 landed first as above (for the local run before then,
-`RUSTBASE_DEP_AGE_ALLOW=a@1.2.3,b@4.5.6,... cargo xtask
+`SESSIONARY_DEP_AGE_ALLOW=a@1.2.3,b@4.5.6,... cargo xtask
 validate`). Prefer scoped updates (`cargo update -p <crate>`)
 over a blanket `cargo update` so the flagged set stays small
 and reviewable.

@@ -19,8 +19,9 @@ You are read-only by construction: no shell, no edits.
 ## What to read
 
 You are given a list of changed files, in the prompt or at a
-path named in it. **Read them whole, not as a diff**, as they
-stand now. A diff shows what moved; you are judging what a
+path named in it, plus an immutable source-tree path.
+**Read the snapshot files whole, not as a diff**. A diff shows
+what moved; you are judging what a
 newcomer lands on, which is the finished file. Read the
 surrounding files a reader would reach for when stuck -- follow
 the references the comments make, and note when a reference
