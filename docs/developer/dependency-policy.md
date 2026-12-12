@@ -14,8 +14,8 @@ versions where safe. It retains the explicit exceptions in `.dep-age-allow`:
 - `serde_json` repairs three confirmed deserialization advisories.
 - `minimatch` repairs a confirmed advisory affecting the newest aged
   version. The safe version was already present in the bootstrap lockfile.
-- `pin-project-lite` has no compatible non-yanked aged version. Its new
-  version must be adopted only after this waiver is committed and pushed.
+- `pin-project-lite` has no compatible non-yanked aged version. Its waiver
+  was committed and pushed before the separate adoption change.
 
 Each exception states its reason and expiry. These are visible exceptions,
 not evidence that every package is 14 days old. Remove expired entries once
