@@ -1,0 +1,6 @@
+# Upstream snapshot used to initialize this project.
+[template]
+repo = "https://github.com/breki/rustbase"
+created-from = "0242118b37a40ad9daa572d01587aeecb2c81e7c"
+last-synced = "0242118b37a40ad9daa572d01587aeecb2c81e7c"
+last-synced-version = "0.18.0"

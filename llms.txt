@@ -1,0 +1,12 @@
+# Sessionary
+
+Local AI agent session inventory and HTML reports.
+This is a scaffold; session discovery is not implemented yet.
+
+- README.md: project status and development commands
+- docs/design.md: scope, data semantics and privacy requirements
+- CLAUDE.md: shared development guidance
+- AGENTS.md: agent entry point and privacy rules
+- .template-sync.toml: exact rustbase template origin
+
+Use cargo xtask check, test, clippy and validate for development checks.
