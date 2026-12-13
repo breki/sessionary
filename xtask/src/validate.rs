@@ -5,12 +5,9 @@ use rustbase_xtask::step::{self, Step};
 use rustbase_xtask::tee::{OpenError, Tee};
 
 use crate::helpers::tasks_config;
-#[cfg(feature = "frontend")]
-use rustbase_xtask::frontend;
 
 /// The library's standard gates (`step::standard`, which gives their
-/// order), with the library's frontend gates after Deny (three static
-/// ones, then the frontend tests, ahead of the Rust tests), less any
+/// order), with browser tests after Rust coverage, less any
 /// gate `skip` names; the skipped gates' names come back too. When
 /// Coverage is skipped but Test is not, a `Test (workspace)` step takes
 /// Coverage's slot and the Test gate goes too, unlisted: the stand-in
@@ -24,11 +21,10 @@ fn steps(
 ) -> Result<(Vec<Step>, Vec<&'static str>), String> {
     let cfg = tasks_config();
     let mut steps = step::standard(&cfg, check);
-    #[cfg(feature = "frontend")]
     step::insert_after(
         &mut steps,
-        step::names::DENY,
-        frontend::steps(&cfg, check),
+        step::names::COVERAGE,
+        [Step::new("Browser tests", "e2e", crate::e2e::run)],
     )?;
     let skipped = skipped_gates(&steps, skip)?;
     if skipped.contains(&step::names::COVERAGE)
@@ -101,9 +97,6 @@ pub fn validate(check: bool, skip: &[String]) -> Result<(), String> {
     // Opened first, so a failure at any later point reaches the log.
     let tee = open_log(&tasks_config().root)?;
     let result = (|| {
-        // A frontend on disk must be checked: the feature on, and
-        // `frontend_dir` set.
-        frontend_feature_check(cfg!(feature = "frontend"), &tasks_config())?;
         let (steps, skipped) = steps(check, skip)?;
         // Said first and last, so neither the head nor the tail of a
         // partial run reads as a full one.
@@ -148,36 +141,6 @@ fn record_failure(tee: &Tee, result: &Result<(), String>) {
     }
 }
 
-/// Refuse a frontend on disk that `validate` would not check: with the
-/// `frontend` feature off its gates are compiled out, and with no
-/// `frontend_dir` they skip. Looked for from `cfg.root` (in
-/// `frontend/` when no folder is set), not the working directory.
-fn frontend_feature_check(
-    feature_on: bool,
-    cfg: &rustbase_xtask::Config,
-) -> Result<(), String> {
-    let dir = cfg.frontend_dir.as_deref().unwrap_or(Path::new("frontend"));
-    if !cfg.root.join(dir).join("package.json").is_file() {
-        return Ok(());
-    }
-    if !feature_on {
-        return Err(format!(
-            "{} exists but xtask's `frontend` feature is off, so validate \
-             would run none of its gates -- add \"frontend\" to `default` \
-             in xtask/Cargo.toml, or delete the folder",
-            dir.display()
-        ));
-    }
-    if cfg.frontend_dir.is_none() {
-        return Err("frontend/ exists but tasks_config() sets no \
-             frontend_dir, so its gates would skip -- add \
-             `cfg.frontend_dir = Some(\"frontend\".into());` in \
-             xtask/src/helpers.rs"
-            .into());
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use clap::CommandFactory;
@@ -205,19 +168,15 @@ mod tests {
     }
 
     #[test]
-    fn frontend_steps_follow_the_feature_and_sit_after_deny() {
-        // The frontend gates are in the list exactly when the
-        // feature compiles them in, so the `[N/M]` total counts
-        // only gates that exist.
+    fn browser_tests_run_after_rust_coverage() {
         let all = steps(false, &[]).unwrap().0;
         let names: Vec<&str> = all.iter().map(Step::name).collect();
-        let deny = names.iter().position(|n| *n == step::names::DENY).unwrap();
-        let first = names.iter().position(|n| n.starts_with("Frontend"));
-        if cfg!(feature = "frontend") {
-            assert_eq!(first, Some(deny + 1), "{names:?}");
-        } else {
-            assert_eq!(first, None, "{names:?}");
-        }
+        let coverage = names
+            .iter()
+            .position(|n| *n == step::names::COVERAGE)
+            .unwrap();
+        let browser = names.iter().position(|n| *n == "Browser tests");
+        assert_eq!(browser, Some(coverage + 1), "{names:?}");
     }
 
     fn names_without(skip: &[&str]) -> Vec<&'static str> {
@@ -361,34 +320,5 @@ mod tests {
         let log = std::fs::read_to_string(root.join("target/validate.log"));
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(log.unwrap(), format!("{}\n", crate::error_line("boom")));
-    }
-
-    #[test]
-    fn frontend_on_disk_needs_the_feature_and_the_folder_setting() {
-        // Either gap leaves a real frontend unchecked: the feature off
-        // compiles its gates out, and no `frontend_dir` makes them skip.
-        // The frontend is found from the root, wherever validate runs.
-        struct Gone(std::path::PathBuf);
-        impl Drop for Gone {
-            fn drop(&mut self) {
-                let _ = std::fs::remove_dir_all(&self.0);
-            }
-        }
-        let root = std::env::temp_dir()
-            .join(format!("xtask-validate-fe-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root); // a crashed earlier run's
-        let _gone = Gone(root.clone());
-        std::fs::create_dir_all(root.join("frontend")).unwrap();
-        let mut cfg = rustbase_xtask::Config::for_project("t", root.clone());
-        assert!(frontend_feature_check(false, &cfg).is_ok(), "none on disk");
-        std::fs::write(root.join("frontend/package.json"), "{}").unwrap();
-        let err = frontend_feature_check(false, &cfg).unwrap_err();
-        assert!(err.contains("`frontend` feature"), "{err}");
-        let err = frontend_feature_check(true, &cfg).unwrap_err();
-        assert!(err.contains("frontend_dir"), "{err}");
-        cfg.frontend_dir = Some("frontend".into());
-        assert!(frontend_feature_check(true, &cfg).is_ok());
-        let err = frontend_feature_check(false, &cfg).unwrap_err();
-        assert!(err.contains("`frontend` feature"), "{err}");
     }
 }

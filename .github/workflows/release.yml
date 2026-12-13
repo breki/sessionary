@@ -1,29 +1,7 @@
 name: Release
 
-# Fires on the annotated tag that `/release` creates.
-#
-# This template's distribution is `cargo xtask deploy` (a remote
-# Linux + systemd host), not a set of published binary archives, so
-# there is deliberately **no build-and-publish matrix here** -- the
-# tag's job is to run the heavier gates somewhere nobody can skip,
-# not to mint release assets. A project that *does* ship binaries
-# (a `cargo install` CLI, say) adds a build/publish job below, and
-# puts `cargo xtask licenses --package <crate> --target <triple>
-# --out <archive dir>/` in it: the licences of the crates a binary is
-# built from require their texts to travel with it. It also copies
-# the project's own `LICENSE` into that directory, which the
-# generated file refers to. Such a job must run on a tag push only
-# (`if: github.event_name == 'push' && startsWith(github.ref,
-# 'refs/tags/v')`), since this workflow can also be started by hand.
-#
-# Started by hand (Actions, Release, Run workflow) on any branch, it
-# runs the gates on that branch's tip before a tag, rather than only
-# after one. While there is no publish job, a manual run only checks;
-# it publishes nothing. The coverage gate is known to fail now and
-# then, with lines only one integration test reaches counted as
-# unrun, for a reason not yet understood (#81): when a run goes red
-# on coverage alone, run it again before treating it as a
-# regression.
+# Release checks only. This workflow does not publish binaries or deploy.
+# Future archives must include LICENSE and per-package third-party notices.
 on:
   push:
     tags: [ "v*.*.*" ]

@@ -35,6 +35,21 @@ counts against locally recorded upstream refs. Do not fetch automatically.
 - Conversation activity is separate from scan time and process liveness.
 - Running, waiting, idle and ended require evidence; otherwise show unknown.
 - Missing or inaccessible working directories remain visible in reports.
+- Directory status is a filesystem check independent of Git. A missing
+  recorded subdirectory does not prove that the entire repository was
+  deleted; an existing directory does not prove it is a Git worktree.
+- Created time is the earliest observed conversation timestamp, including
+  session metadata, or an earlier index creation timestamp. Never substitute
+  a filesystem modification time or index last-activity time for creation.
+- Size sums logical bytes of discovered top-level conversation files for
+  each session ID, including duplicate saved copies. Shared indexes, caches,
+  subagents and external attachments are excluded. This is not allocated
+  filesystem space. An unreadable size remains unknown.
+- Message counts describe the selected newest conversation file, not the
+  sum of duplicate copies. Count Codex response-item messages and Claude
+  user/assistant records with conversational text or image content. Exclude
+  tool-only records and Codex event mirrors. Deduplicate IDs when available;
+  records without IDs are counted individually. Partial reads can undercount.
 - Every snapshot shows its generation time. Upstream counts may be stale.
 - A future cache is optional; the first version requires no daemon.
 
@@ -51,11 +66,9 @@ counts against locally recorded upstream refs. Do not fetch automatically.
 - Resume commands must be shell-aware and copied deliberately, never run
   automatically from imported session metadata.
 
-## Implementation order
+## Implemented baseline and future work
 
-1. Define normalized metadata and synthetic fixtures.
-2. Implement and test Codex and Claude discovery adapters.
-3. Add repository/worktree resolution and Git status collection.
-4. Implement list and JSON output with explicit partial-scan diagnostics.
-5. Generate accessible, searchable and sortable standalone HTML reports.
-6. Add optional local serving and incremental scanning if useful.
+The baseline implements local discovery, title enrichment, normalized activity,
+Git snapshots, text/JSON output and accessible standalone HTML reports.
+Live serving, process-state hooks and incremental scanning remain future work.
+The report uses plain embedded CSS/JavaScript, not a frontend framework.

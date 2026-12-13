@@ -78,13 +78,11 @@ Run the relevant checks that the review procedure requires.
      users, docs-only edits.
 
 4. **E2E tests** -- Run `scripts/e2e.sh` to verify the
-   full stack works end-to-end. The script kills stale
-   servers and runs Playwright, which auto-starts both
-   backend and frontend using test data (not production
-   data).
+   generated report works end-to-end. Playwright opens standalone HTML
+   built from synthetic fixtures; it starts no application server.
    - If E2E tests **fail**, ask the user whether to
      commit anyway or abort.
-   - Skip if no frontend or API changes in the diff.
+   - Skip only when no report UI or behavior changed in the diff.
 
 5. **Fix line endings** - After staging, check for CRLF
    warnings. All text files must use LF line endings.

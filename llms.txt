@@ -1,12 +1,12 @@
 # Sessionary
 
-Local AI agent session inventory and HTML reports.
-This is a scaffold; session discovery is not implemented yet.
+Local Codex/Claude session inventory and offline HTML reports.
 
-- README.md: project status and development commands
-- docs/design.md: scope, data semantics and privacy requirements
-- CLAUDE.md: shared development guidance
-- AGENTS.md: agent entry point and privacy rules
-- .template-sync.toml: exact rustbase template origin
+- README.md: usage, formats, privacy, limits and exit codes
+- docs/design.md: data semantics and architecture
+- CLAUDE.md: development and mandatory three-reviewer workflow
+- AGENTS.md: agent entry point
+- .template-sync.toml: exact rustbase origin
 
-Use cargo xtask check, test, clippy and validate for development checks.
+Commands: sessionary list [--json], sessionary report [--output FILE].
+Use cargo xtask test, clippy and validate; browser tests are cargo xtask e2e.

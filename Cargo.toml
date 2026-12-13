@@ -1,7 +1,6 @@
 [workspace]
 members = [
     "crates/sessionary",
-    "crates/sessionary-web",
     "xtask",
 ]
 resolver = "2"

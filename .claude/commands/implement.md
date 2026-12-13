@@ -89,7 +89,7 @@ particular:
 - **Test level -- prefer the cheapest that proves
   the behaviour.** Rust unit tests for library
   logic, integration tests for CLI behaviour,
-  Vitest unit/component tests for frontend logic.
+  browser tests for report interactions.
   Reach for a Playwright E2E test only when the
   behaviour genuinely requires a real browser:
   full-page navigation, multi-route flows, real
@@ -97,8 +97,9 @@ particular:
   interactions that depend on the actual DOM, or a
   bug that only reproduces end-to-end. Note the
   choice briefly in the issue doc's
-  `## Test strategy` section. Use the `web-dev`
-  skill when writing E2E tests.
+  `## Test strategy` section. Follow `CLAUDE.md` under **Development**
+  for browser-test setup, and use `e2e/tests/report.spec.js` as the
+  standalone-report test example. Run `cargo xtask e2e` to exercise it.
 - **All tests must pass.** Fix pre-existing failures
   you encounter; do not work around them.
 - **Update `Status:`** in `docs/issues/<slug>.md` to
@@ -146,12 +147,9 @@ particular:
    live work only; the commit and git history record what
    shipped.
 
-5. Verify the change manually. For UI / API
-   changes, exercise the feature in a browser (run
-   the backend + frontend dev servers; see
-   `CLAUDE.md` "Frontend Development"). For
-   deployment-affecting changes consider running
-   `cargo xtask deploy` against a staging target.
+5. Verify behavior manually with synthetic fixtures. For the report UI,
+   generate an HTML snapshot and exercise it in a real browser. For CLI
+   changes, inspect help, text/JSON output and error/partial-scan exits.
 
 6. Finish verification before committing. The mandatory three-reviewer
    pass runs inside `/commit` after the intended files are staged.

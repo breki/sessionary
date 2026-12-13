@@ -8,16 +8,18 @@ Unfinished session-inventory work was excluded.
 ## Findings
 
 The audit found one P1 and four P2 correctness/security issues, all in
-inherited tooling or deployment documentation. They remain open in
-`docs/developer/redteam-log.md`:
+inherited tooling or deployment documentation. They were subsequently addressed by the lean CLI implementation:
 
 - Cache cleanup can traverse a linked cleanup root and delete unrelated
-  files. Do not use the inherited cleanup command until repaired.
-- The stop-hook Boolean guard can bypass all fast validation checks.
-- Deployment recovery does not implement its advertised rollback.
-- Development-port cleanup can terminate a different project's servers.
-- Deployment instructions disagree with loopback binding, resource limits
-  and release prerequisites.
+  files. The unused cleanup command was removed.
+- The stop-hook Boolean guard could bypass validation. It now parses JSON
+  in tested Rust code and skips only for the true Boolean.
+- Deployment recovery did not implement rollback. Remote deployment tooling
+  was removed from this local-only application.
+- Development-port cleanup could terminate other servers. Port-killing
+  scripts were removed; browser tests start no application servers.
+- Deployment instructions disagreed with the shipped service. The unused
+  deployment guide and service were removed.
 
 Artisan found no additional application-scaffold craftsmanship defects.
 The shared-library test coupling it identified is removed when Sessionary
@@ -27,7 +29,7 @@ Fresh Reader also identified wrong environment-variable prefixes, unclear
 manual port configuration, a nonexistent local library-release procedure,
 overstated stop-hook coverage and contradictory TDD instructions. The
 dependency/workflow correction addresses these documentation problems.
-Deployment-guide issues remain open as recorded above.
+The obsolete deployment guide was removed.
 
 ## Limits
 

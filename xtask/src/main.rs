@@ -2,21 +2,11 @@
 // declared in `Cargo.toml`.
 #[cfg(feature = "template-tools")]
 mod backfeed;
-#[cfg(feature = "clean-cache")]
-mod clean_cache;
-#[cfg(feature = "deploy")]
-mod deploy;
-#[cfg(feature = "deploy")]
-mod deploy_config;
-#[cfg(feature = "deploy")]
-mod deploy_guard;
-#[cfg(feature = "deploy")]
-mod deploy_remote;
-#[cfg(feature = "deploy")]
-mod deploy_setup;
+mod e2e;
 #[cfg(feature = "template-tools")]
 mod feedback;
 mod helpers;
+mod stop_check;
 #[cfg(feature = "template-tools")]
 mod sync;
 mod validate;
@@ -54,17 +44,10 @@ enum XCommand {
         #[arg(long, value_name = "GATE")]
         skip: Vec<String>,
     },
-    /// Deploy to a remote Linux host (build frontend, sync,
-    /// build on remote, restart service)
-    #[cfg(feature = "deploy")]
-    Deploy,
-    /// One-time remote provisioning (user, dirs, service)
-    #[cfg(feature = "deploy")]
-    DeploySetup,
-    /// Empty `target/{debug,release}/incremental/` while
-    /// keeping the dirs themselves (manual invocation only)
-    #[cfg(feature = "clean-cache")]
-    CleanCache,
+    /// Test the standalone report in a real browser
+    E2e,
+    /// Run the Claude stop hook's fast validation subset
+    StopCheck,
     /// Print a downstream's template-feedback entries on or
     /// after its backfeed-ledger watermark (the `/template-
     /// backfeed` delta; requires the downstream path)
@@ -127,12 +110,8 @@ fn main() {
     let result = match cli.command {
         XCommand::Lib(cmd) => cli::run(cmd, &tasks_config()),
         XCommand::Validate { check, skip } => validate::validate(check, &skip),
-        #[cfg(feature = "deploy")]
-        XCommand::Deploy => deploy::deploy(),
-        #[cfg(feature = "deploy")]
-        XCommand::DeploySetup => deploy_setup::deploy_setup(),
-        #[cfg(feature = "clean-cache")]
-        XCommand::CleanCache => clean_cache::clean_cache(),
+        XCommand::E2e => e2e::run().map(|_| ()),
+        XCommand::StopCheck => stop_check::run(),
         #[cfg(feature = "template-tools")]
         XCommand::BackfeedDiff {
             downstream_path,

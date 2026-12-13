@@ -1,0 +1,5 @@
+{"type":"session-owner","sessionId":"claude-demo"}
+{"type":"user","sessionId":"claude-demo","timestamp":"2026-01-01T11:00:00+00:00","cwd":"another-project","gitBranch":"main","message":{"content":"PRIVATE_TRANSCRIPT_MARKER"}}
+{"type":"ai-title","sessionId":"claude-demo","aiTitle":"Generated title"}
+{"type":"custom-title","sessionId":"claude-demo","customTitle":"Review the CLI"}
+{"type":"assistant","sessionId":"claude-demo","timestamp":"2026-01-01T12:10:00Z","cwd":"another-project","message":{"content":[{"type":"text","text":"PRIVATE_TRANSCRIPT_MARKER"}]}}

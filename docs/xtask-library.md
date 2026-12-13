@@ -8,7 +8,7 @@ lives in xtask/src/main.rs.
 
 Use cargo xtask check, test, clippy and validate. The inherited quality gates
 cover formatting, tests, coverage, duplication, licensing, dependency age,
-documentation and frontend checks. See CLAUDE.md for the full workflow.
+documentation and browser-report checks. See CLAUDE.md for the full workflow.
 
 The unused rustbase-updater is not a dependency. Add its published crate
 only when Sessionary implements a concrete self-update mechanism.

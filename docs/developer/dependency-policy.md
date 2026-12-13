@@ -12,10 +12,10 @@ and one yanked Rust version. The dependency correction pins compatible aged
 versions where safe. It retains the explicit exceptions in `.dep-age-allow`:
 
 - `serde_json` repairs three confirmed deserialization advisories.
-- `minimatch` repairs a confirmed advisory affecting the newest aged
-  version. The safe version was already present in the bootstrap lockfile.
-- `pin-project-lite` has no compatible non-yanked aged version. Its waiver
-  was committed and pushed before the separate adoption change.
+
+The earlier minimatch security exception and pin-project-lite compatibility
+exception were removed when pruning the unused web/development stack; those
+packages are no longer in the dependency tree.
 
 Each exception states its reason and expiry. These are visible exceptions,
 not evidence that every package is 14 days old. Remove expired entries once

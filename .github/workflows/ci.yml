@@ -173,14 +173,12 @@ jobs:
       - name: Third-party licence file generates
         run: |
           for t in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin; do
-            cargo xtask licenses --target "$t" --out "$RUNNER_TEMP/$t/"
+            cargo xtask licenses --package sessionary --target "$t" --out "$RUNNER_TEMP/$t/"
           done
 
-  # Frontend gates. This job assumes a `frontend/` directory; a
-  # project pruned to CLI-only (see "Workspace Crates" in
-  # CLAUDE.md) deletes this job along with the frontend itself.
-  frontend:
-    name: Frontend
+  # The report runs from disk; tests use synthetic stores and no server.
+  browser:
+    name: Standalone report
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -190,21 +188,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      # `npm ci` from **inside** `frontend/`, not
-      # `npm --prefix frontend ci` from the repo root: the latter
-      # resolves relative specifiers against the caller's cwd (see
-      # the `file:`-dependency trap in CLAUDE.md).
-      - name: Install frontend dependencies
-        working-directory: frontend
+      - name: Install browser-test dependencies
         run: npm ci
 
-      - name: Frontend format
-        run: cargo xtask frontend-fmt --check
-      - name: Frontend type check
-        run: cargo xtask frontend-check
-      - name: Frontend duplication
-        run: cargo xtask frontend-dupes
-      - name: Frontend unit tests
-        run: cargo xtask frontend-test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: cargo xtask e2e

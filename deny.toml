@@ -25,13 +25,6 @@
 allow = [
     "MIT",
     "Apache-2.0",
-    # A permissive BSD variant; present in the web stack's transitive
-    # tree (a crate offering `MIT AND BSD-3-Clause` needs both).
-    "BSD-3-Clause",
-    # rustix / linux-raw-sys. The exception only *loosens*
-    # Apache-2.0, removing the requirement to carry the licence into
-    # derived binaries.
-    "Apache-2.0 WITH LLVM-exception",
     # unicode-ident, as `(MIT OR Apache-2.0) AND Unicode-3.0` -- the
     # `AND` means these terms apply on top, so this is required
     # rather than optional. Permissive, attribution only.
