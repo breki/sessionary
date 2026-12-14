@@ -32,6 +32,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 jiff = { version = "=1.0.3", default-features = false, features = ["std"] }
 
+tiny_http = "=0.12.0"
+getrandom = "=0.4.3"
+sha2 = "=0.10.9"
+
 [dev-dependencies]
 assert_cmd = "2"
 predicates = "3"

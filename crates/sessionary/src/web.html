@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sessionary</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main id="workspace" inert aria-busy="true">
+<fieldset id="workspace-controls" disabled aria-label="Session workspace">
+<header class="app-header"><h1>Sessionary</h1>
+<nav aria-label="Workspace"><a id="paths-tab" data-route href="/paths">Paths</a><a id="trash-tab" data-route href="/trash">Trash <span id="trash-count">0</span></a><button id="refresh">Refresh inventory ↻</button></nav></header>
+<div id="message" role="status" aria-live="polite">Loading your workspace…</div>
+<div id="warnings" role="alert" hidden></div>
+<section id="paths-view" hidden>
+<div class="path-heading"><div id="path-breadcrumb"></div><h2 id="path-title">Paths</h2></div>
+<section id="path-git" aria-label="Path Git status" hidden></section>
+<div id="paths-selection" class="selection" hidden><span id="paths-selected-count">0 paths selected · 0 sessions to move</span><button id="paths-select-missing">Select Missing</button><button id="paths-clear-selection">Clear selection</button><button id="paths-move-selected" class="danger">Move selected to Trash</button></div>
+<p id="paths-selection-help" class="selection-help" hidden>Select Missing checks visible missing-path rows. Move selected to Trash moves their conversation files immediately; close those sessions in their providers first. Restore is available from Trash.</p>
+<div class="tools"><label class="search">Search paths or sessions<input id="path-search" type="search" placeholder="Path, title, branch, or ID…"></label><label>Agent<select id="path-provider"><option value="">All agents</option><option value="codex">Codex</option><option value="claude">Claude</option></select></label></div>
+<p id="path-count" class="meta"></p><p id="path-removal-help" class="selection-help" hidden>Move to Trash acts immediately on conversation files, including selected sessions. Close those sessions in their providers first. Restore is available from Trash. provider history entries may remain.</p>
+<div id="path-selection" class="selection" hidden>
+<span id="path-selected-count">0 selected</span>
+<button id="path-select-older" title="Replace the selection with visible sessions last active more than 7 days ago. Unknown activity dates are skipped.">Select older than 7 days</button>
+<button id="path-clear-selection">Clear selection</button>
+<button id="path-move-selected" class="danger">Move selected to Trash</button>
+</div>
+<div id="path-table" class="table-scroll" tabindex="0" aria-label="Session table scroll area"></div>
+<p id="path-empty" hidden></p>
+</section>
+<section id="session-view" hidden aria-label="Session">
+<div id="session-breadcrumb" class="session-breadcrumb"></div>
+<div class="session-page-heading"><h2 id="session-title" tabindex="-1">Session</h2><div id="session-actions"></div></div>
+<p id="session-removal-help" class="selection-help" hidden></p>
+<p id="session-unavailable" hidden>This session is no longer available.</p>
+<div id="session-layout" class="session-layout">
+<div id="session-conversation"></div>
+<aside id="session-metadata" aria-label="Session details"></aside>
+</div>
+</section>
+<section id="trash-view" hidden><div id="trash-breadcrumb"></div><div class="section-heading"><h2>Trash</h2></div>
+<p class="notice">Trash retains conversation content and occupies disk space. Shared provider indexes, databases, subagent histories and attachments are not removed. Provider history menus may retain entries.</p>
+<div class="selection"><label><input id="trash-all" type="checkbox"> Select all trash</label><button id="restore">Restore selected</button><button id="purge" class="danger">Delete permanently</button></div><div id="trash-list"></div></section>
+</fieldset>
+</main>
+<dialog id="purge-dialog" aria-labelledby="purge-title"><h2 id="purge-title">Permanently delete trashed files?</h2><p id="purge-summary"></p><ul id="purge-list"></ul><p>This cannot be undone. Shared provider metadata and related files remain intact.</p><div class="dialog-actions"><button id="cancel-purge">Cancel</button><button id="confirm-purge" class="danger">Delete permanently</button></div></dialog>
+<dialog id="busy-dialog" aria-labelledby="busy-title" aria-describedby="busy-detail" open>
+<h2 id="busy-title">Building inventory…</h2>
+<progress aria-label="Inventory operation in progress"></progress>
+<p id="busy-progress" aria-live="polite" hidden></p>
+<p id="busy-detail">Please wait. Controls are paused until this operation finishes.</p>
+</dialog>
+</body></html>

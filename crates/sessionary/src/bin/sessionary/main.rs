@@ -36,6 +36,18 @@ enum Commands {
         #[arg(long)]
         json: bool,
     },
+    /// Open a local Paths app with cached inventory and recoverable trash
+    Serve {
+        /// TCP port on 127.0.0.1 (0 chooses an available port)
+        #[arg(long, default_value_t = 0)]
+        port: u16,
+        /// Private state directory (default: ~/.sessionary)
+        #[arg(long)]
+        state_dir: Option<PathBuf>,
+        /// Print the URL without opening a browser
+        #[arg(long)]
+        no_open: bool,
+    },
     /// Generate an offline searchable and sortable HTML snapshot
     Report {
         /// Destination file, or - for stdout
@@ -90,13 +102,30 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         .ok_or_else(|| {
             anyhow::anyhow!("home directory unknown; supply --claude-home")
         })?;
-    let inventory = scan(&ScanOptions {
+    let options = ScanOptions {
         codex_home,
         claude_home,
         no_git: cli.no_git,
         provider,
-    });
-    match cli.command.unwrap_or(Commands::List { json: false }) {
+    };
+    let command = cli.command.unwrap_or(Commands::List { json: false });
+    if let Commands::Serve {
+        port,
+        state_dir,
+        no_open,
+    } = command
+    {
+        let state = state_dir
+            .or_else(|| home.map(|p| p.join(".sessionary")))
+            .ok_or_else(|| {
+            anyhow::anyhow!("home unknown; supply --state-dir")
+        })?;
+        sessionary::web::serve(options, &state, port, !no_open)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    let inventory = scan(&options);
+    match command {
+        Commands::Serve { .. } => unreachable!("handled above"),
         Commands::List { json: true } => {
             println!("{}", serde_json::to_string_pretty(&inventory)?);
         }

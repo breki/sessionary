@@ -108,3 +108,14 @@ test("shows actual staged, modified and untracked files with the current branch"
   await page.getByRole("checkbox", { name: "Has uncommitted changes" }).check();
   await expect(page.getByRole("status")).toHaveText("1 of 1 sessions");
 });
+
+test("offline report follows the system light and dark theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto(report("system-theme", ["--no-git"]));
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator("table")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".table-scroll")).toHaveCSS("background-color", "rgb(28, 38, 33)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await expect(page.locator(".table-scroll")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});

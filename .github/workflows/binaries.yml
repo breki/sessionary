@@ -1,0 +1,125 @@
+name: Binaries
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Binary (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            asset: sessionary-linux-x86_64
+            binary: sessionary
+            rustflags: ''
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: sessionary-windows-x86_64
+            binary: sessionary.exe
+            rustflags: '-C target-feature=+crt-static'
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: sessionary-macos-arm64
+            binary: sessionary
+            rustflags: ''
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: sessionary-macos-x86_64
+            binary: sessionary
+            rustflags: ''
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      ASSET: ${{ matrix.asset }}
+      BINARY: ${{ matrix.binary }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Install Rust target
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add "$TARGET"
+
+      - name: Install musl linker
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes musl-tools
+
+      # Do not reuse the test cache: these are optimized, target-specific
+      # binaries, and Windows must statically link the C runtime.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: binary-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: binary-${{ matrix.target }}-
+
+      - name: Build self-contained executable
+        env:
+          RUSTFLAGS: ${{ matrix.rustflags }}
+        run: cargo build --locked --release --package sessionary --bin sessionary --target "$TARGET"
+
+      - name: Smoke-test executable with synthetic stores
+        run: |
+          app="target/$TARGET/release/$BINARY"
+          "$app" --version
+          "$app" --no-git --codex-home crates/sessionary/tests/fixtures/codex --claude-home crates/sessionary/tests/fixtures/claude list --json > "$RUNNER_TEMP/inventory.json"
+          "$app" --no-git --codex-home crates/sessionary/tests/fixtures/codex --claude-home crates/sessionary/tests/fixtures/claude report --output "$RUNNER_TEMP/sessions.html"
+
+      - name: Generate third-party notices
+        run: |
+          cargo fetch --locked --target "$TARGET"
+          mkdir -p "$RUNNER_TEMP/package"
+          cargo xtask licenses --package sessionary --target "$TARGET" --out "$RUNNER_TEMP/package/THIRD_PARTY_LICENSES.txt"
+
+      - name: Package executable, licenses and checksum
+        run: |
+          mkdir -p dist
+          cp "target/$TARGET/release/$BINARY" LICENSE README.md "$RUNNER_TEMP/package/"
+          python - <<'PY'
+          import hashlib
+          import os
+          from pathlib import Path
+          import tarfile
+          import zipfile
+
+          package = Path(os.environ["RUNNER_TEMP"]) / "package"
+          stem = Path("dist") / os.environ["ASSET"]
+          if os.environ["RUNNER_OS"] == "Windows":
+              archive = stem.with_suffix(".zip")
+              with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+                  for path in sorted(package.rglob("*")):
+                      if path.is_file():
+                          output.write(path, path.relative_to(package))
+          else:
+              archive = stem.with_suffix(".tar.gz")
+              with tarfile.open(archive, "w:gz") as output:
+                  for path in sorted(package.iterdir()):
+                      output.add(path, arcname=path.name)
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          archive.with_name(archive.name + ".sha256").write_text(
+              f"{digest}  {archive.name}\n", encoding="utf-8"
+          )
+          PY
+
+      - name: Upload downloadable build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

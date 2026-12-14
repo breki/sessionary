@@ -1,7 +1,7 @@
 name: Release
 
-# Release checks only. This workflow does not publish binaries or deploy.
-# Future archives must include LICENSE and per-package third-party notices.
+# Version tags publish the archives built by CI after all release gates.
+# Manual runs validate and build downloadable artifacts without publishing.
 on:
   push:
     tags: [ "v*.*.*" ]
@@ -108,3 +108,23 @@ jobs:
       # consulted.
       - name: Security audit
         run: cargo xtask audit
+
+  publish:
+    name: Publish release archives
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [ci, gates]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: sessionary-*
+          path: dist
+          merge-multiple: true
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" dist/* --verify-tag --generate-notes

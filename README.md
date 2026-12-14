@@ -12,12 +12,66 @@ account, daemon, Node.js or application server is needed to run Sessionary.
 
 ```bash
 cargo install --path crates/sessionary --locked
+sessionary serve
 sessionary list
 sessionary list --json
 sessionary list --provider codex
 sessionary report
 sessionary report --output sessions.html --force
 ```
+
+`sessionary serve` opens a loopback-only app on the Paths overview.
+The overview and each path detail page show total session counts and logical
+conversation-file sizes. Filters show how many sessions are visible while
+retaining overall totals. Unknown file sizes are labeled explicitly.
+Open a path for a sortable session table, with current branch and local
+change counts above it. Numeric columns are right-aligned, and the app and
+offline report follow system light/dark settings.
+
+Use row checkboxes or the header checkbox to select/deselect visible paths
+or sessions. Select Missing checks visible missing-path rows, and Select
+older than 7 days checks sessions by last activity. Adjust the selection,
+then use Move selected to Trash. A row or session detail page also offers
+Move to Trash. These actions move conversation files immediately; close
+selected sessions in their providers first. Paths marked Missing are
+rechecked before overview removal. Sessionary does not detect live processes.
+There are no Keep/Review/Cleanup marks or removal-review steps. Old saved
+marks are ignored and do not block removal.
+
+Trash offers Restore and a separately confirmed Delete permanently action.
+Moves update the loaded inventory without a full rescan. Only top-level
+conversation files move, including duplicate saved copies. Shared provider
+indexes/databases, subagent histories and attachments remain intact; provider
+history menus may retain entries. This is not complete provider-side erasure.
+Trash retains content and disk usage until permanently deleted. Incomplete
+inventories block removal, and interrupted operations retain recovery data.
+
+Click a session title for a dedicated page: conversation on the left,
+metadata on the right, with normal page scrolling and stacked columns on
+narrow screens. The default preview is the last 10 user/assistant messages;
+choose 1–100. Tool output and reasoning are omitted, images use placeholders,
+and shortened messages or incomplete excerpts are labeled. Text is read
+locally on demand and is never added to inventory caches or reports.
+
+Reloads/restarts reuse a private `inventory.json` snapshot in `~/.sessionary`
+(override with `serve --state-dir PATH`). The app shows its scan time.
+Refresh inventory discovers additions/deletions, parses only changed files,
+rereads provider indexes, and refreshes directory/Git status. Loading shows
+live counts and blocks controls until completion or error. Missing, damaged
+or incompatible caches rebuild automatically; delete the cache while the
+app is stopped to force a fresh scan. Legacy decisions files remain unused.
+
+Paths, session details, filters, sorting and Trash support direct loads,
+Back/Forward, copied links and new tabs. Older Sessions links redirect to
+Paths or session details. Return links retain path filters and sorting. URLs
+include a random credential in their fragment; do not share them. They
+require the current server token and port, which can change on restart.
+One instance may own each state/provider store. Metadata APIs require the
+token; mutations additionally require same-origin JSON. No external assets
+or network services are used.
+
+Use `serve --no-open` to print the authenticated URL without opening it, or
+`serve --port PORT` for a fixed loopback port. Stop with Ctrl+C.
 
 Open `sessions.html` directly in a browser. It contains all its assets and
 works offline. Use search, provider and uncommitted-work filters; activate
@@ -28,6 +82,36 @@ Use `--no-git` to skip repository checks. Store roots can be overridden with
 `--codex-home` and `--claude-home`, before or after a subcommand. Defaults
 honor `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and the user's home directory.
 `report --output -` emits HTML to stdout.
+
+## Download CI builds
+
+Open the latest successful [CI run](https://github.com/breki/sessionary/actions/workflows/ci.yml)
+and download an artifact from the run's **Artifacts** section:
+
+| Artifact | Platform |
+| --- | --- |
+| `sessionary-windows-x86_64` | Windows x64, static C runtime |
+| `sessionary-linux-x86_64` | Linux x64, static musl executable |
+| `sessionary-macos-arm64` | Apple Silicon Mac |
+| `sessionary-macos-x86_64` | Intel Mac |
+
+Extract the artifact download, then extract the archive inside it. Each
+archive includes the executable, project license, third-party notices and
+this README. A SHA-256 checksum is included beside each archive. CI builds
+are retained for 30 days; version tags publish archives to
+[GitHub Releases](https://github.com/breki/sessionary/releases) after release
+gates pass. Builds are unsigned; macOS builds are not notarized.
+
+On Windows, open PowerShell in the extracted directory and run:
+
+```powershell
+.\sessionary.exe serve
+```
+
+On Linux or macOS, run `./sessionary serve`. No Rust, Node.js or separate
+web assets are needed. A browser displays the UI; Git must be on `PATH` for
+repository status, or use `--no-git` to skip it. The executables use their
+platform's system APIs; Windows builds target Windows 10 or later.
 
 ## What it shows
 
@@ -82,8 +166,11 @@ warnings. Git inspection failures are recorded per session.
 
 ## Privacy
 
-All collection is local. There is no telemetry or remote aggregation. Agent
-stores are read-only. Reports contain private metadata and should remain
+All collection is local. There is no telemetry or remote aggregation.
+Inventory/report commands are read-only. Web-app removal and restore require
+explicit actions; permanent deletion requires confirmation and acts only
+on trash.
+Reports contain private metadata and should remain
 local and outside version control. Development and browser tests use only
 synthetic fixtures; real histories and machine configuration are never
 committed.
@@ -120,8 +207,9 @@ cargo xtask validate --check
 ```
 
 Node.js 22+ and Playwright are development-only browser-test tools. The
-runtime UI is plain embedded HTML/CSS/JavaScript. There is no Axum/Svelte
-stack, deployment tooling or self-updater. Quality gates come from the
+runtime UI is plain embedded HTML/CSS/JavaScript. The optional Rust HTTP
+server binds only to loopback. There is no deployment tooling or self-updater.
+Quality gates come from the
 published rustbase-xtask crate. See CLAUDE.md for prerequisites and workflow.
 
 Every commit requires Artisan, Red Team and Fresh Reader in sequence through

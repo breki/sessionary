@@ -54,13 +54,16 @@ fn created(session: &mut Session, stamp: &str, basis: &str) {
     }
 }
 
-fn message(provider: Provider, value: &Value, s: &mut Session) {
+pub(crate) fn message_data(
+    provider: Provider,
+    value: &Value,
+) -> Option<(&str, &Value, Option<String>)> {
     let (role, body, id) = match provider {
         Provider::Codex => {
             if value["type"] != "response_item"
                 || value["payload"]["type"] != "message"
             {
-                return;
+                return None;
             }
             let body = &value["payload"];
             (body["role"].as_str().unwrap_or(""), body, text(body, "id"))
@@ -72,7 +75,7 @@ fn message(provider: Provider, value: &Value, s: &mut Session) {
         ),
     };
     if !matches!(role, "user" | "assistant") {
-        return;
+        return None;
     }
     let content = &body["content"];
     let conversational = content.as_str().is_some_and(|s| !s.is_empty())
@@ -90,9 +93,14 @@ fn message(provider: Provider, value: &Value, s: &mut Session) {
                 )
             })
         });
-    if !conversational
-        || id.is_some_and(|id| !s.message_ids.insert(format!("{role}:{id}")))
-    {
+    conversational.then_some((role, body, id))
+}
+
+fn message(provider: Provider, value: &Value, s: &mut Session) {
+    let Some((role, _, id)) = message_data(provider, value) else {
+        return;
+    };
+    if id.is_some_and(|id| !s.message_ids.insert(format!("{role}:{id}"))) {
         return;
     }
     if role == "user" {
@@ -107,6 +115,17 @@ pub(crate) fn title(session: &mut Session, value: &str, rank: u8) {
     if !value.is_empty() && rank >= session.title_rank {
         session.title = value;
         session.title_rank = rank;
+    }
+}
+
+pub(crate) fn is_activity(provider: Provider, kind: &str) -> bool {
+    match provider {
+        Provider::Codex => {
+            matches!(kind, "session_meta" | "response_item" | "event_msg")
+        }
+        Provider::Claude => {
+            matches!(kind, "user" | "assistant" | "progress" | "attachment")
+        }
     }
 }
 
@@ -152,15 +171,9 @@ pub(crate) fn record(
     if let Some(branch) = branch {
         s.recorded_branch = Some(branch);
     }
-    let is_activity = match provider {
-        Provider::Codex => {
-            matches!(kind, "session_meta" | "response_item" | "event_msg")
-        }
-        Provider::Claude => {
-            matches!(kind, "user" | "assistant" | "progress" | "attachment")
-        }
-    };
-    if is_activity && let Some(stamp) = text(value, "timestamp") {
+    if is_activity(provider, kind)
+        && let Some(stamp) = text(value, "timestamp")
+    {
         activity(s, &stamp, "transcript");
     }
     for (field, rank) in [("summary", 1), ("aiTitle", 2), ("customTitle", 3)] {

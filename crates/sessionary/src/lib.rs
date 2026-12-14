@@ -5,11 +5,13 @@ mod git;
 mod model;
 mod parse;
 pub mod report;
+pub mod triage;
+pub mod web;
 
-pub use discover::scan;
+pub use discover::{scan, scan_with_progress};
 pub use model::{
     Changes, DirectoryStatus, GitInfo, Inventory, Messages, Provider,
-    ScanOptions, Session,
+    ScanOptions, ScanPhase, ScanProgress, Session,
 };
 
 /// Returns the version string from Cargo.toml.

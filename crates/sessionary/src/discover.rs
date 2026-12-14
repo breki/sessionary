@@ -1,4 +1,6 @@
-use std::collections::BTreeMap;
+pub(crate) mod cache;
+
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -8,13 +10,34 @@ use jiff::Timestamp;
 use serde_json::Value;
 
 use crate::{
-    DirectoryStatus, Inventory, Provider, ScanOptions, Session, git, parse,
+    DirectoryStatus, Inventory, Provider, ScanOptions, ScanPhase, ScanProgress,
+    Session, git, parse,
 };
 
 const MAX_RECORD: u64 = 8 * 1024 * 1024;
 
 /// Read local provider histories without modifying stores or fetching Git.
 pub fn scan(options: &ScanOptions) -> Inventory {
+    scan_with_progress(options, |_| {})
+}
+
+/// Read local provider histories, reporting counters without private metadata.
+/// Callbacks run synchronously as files and Git directories are processed.
+pub fn scan_with_progress(
+    options: &ScanOptions,
+    progress: impl FnMut(&ScanProgress),
+) -> Inventory {
+    scan_cached(options, &mut cache::ParseCache::new(), progress)
+}
+
+pub(crate) fn scan_cached(
+    options: &ScanOptions,
+    cache: &mut cache::ParseCache,
+    mut progress: impl FnMut(&ScanProgress),
+) -> Inventory {
+    let mut previous = std::mem::take(cache);
+    let mut current = ScanProgress::default();
+    progress(&current);
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -55,12 +78,26 @@ pub fn scan(options: &ScanOptions) -> Inventory {
                 if path.extension().is_none_or(|e| e != "jsonl") {
                     continue;
                 }
-                if let Some(mut session) =
-                    read_session(provider, &path, &mut inventory.warnings)
-                {
+                current.phase = ScanPhase::Reading;
+                progress(&current);
+                let (session, reused) = cache::read(
+                    cache,
+                    &mut previous,
+                    provider,
+                    &path,
+                    &mut inventory.warnings,
+                );
+                if let Some(mut session) = session {
                     session.archived = archived;
                     merge(&mut sessions, session);
                 }
+                if reused {
+                    current.files_reused += 1;
+                } else {
+                    current.files_read += 1;
+                }
+                current.sessions_detected = sessions.len();
+                progress(&current);
             }
         }
         if provider == Provider::Codex {
@@ -80,6 +117,17 @@ pub fn scan(options: &ScanOptions) -> Inventory {
         );
     }
     inventory.sessions = sessions.into_values().collect();
+    complete(inventory, options, current, progress)
+}
+
+fn complete(
+    mut inventory: Inventory,
+    options: &ScanOptions,
+    mut current: ScanProgress,
+    mut progress: impl FnMut(&ScanProgress),
+) -> Inventory {
+    current.phase = ScanPhase::CheckingDirectories;
+    progress(&current);
     for session in &mut inventory.sessions {
         session.directory_status = directory_status(session.cwd.as_deref());
     }
@@ -90,14 +138,97 @@ pub fn scan(options: &ScanOptions) -> Inventory {
             .then_with(|| a.id.cmp(&b.id))
     });
     if !options.no_git {
-        git::attach(&mut inventory.sessions);
+        current.phase = ScanPhase::CheckingGit;
+        git::attach(&mut inventory.sessions, |checked, total| {
+            current.directories_checked = checked;
+            current.directories_total = total;
+            progress(&current);
+        });
     }
     inventory.warnings.sort();
     inventory.warnings.dedup();
+    current.phase = ScanPhase::Complete;
+    progress(&current);
     inventory
 }
 
-fn read_session(
+// Read only enough metadata to identify potential copies of selected sessions.
+// This never reads message bodies after identity, enriches indexes or runs Git.
+pub(crate) fn source_paths(
+    options: &ScanOptions,
+    keys: &[String],
+) -> (BTreeMap<String, BTreeSet<PathBuf>>, Vec<String>) {
+    let mut sources: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
+    let mut warnings = Vec::new();
+    for (provider, root) in [
+        (Provider::Codex, &options.codex_home),
+        (Provider::Claude, &options.claude_home),
+    ] {
+        if options.provider.is_some_and(|p| p != provider)
+            || !keys.iter().any(|k| k.starts_with(&format!("{provider}:")))
+        {
+            continue;
+        }
+        let dirs = if provider == Provider::Codex {
+            vec![root.join("sessions"), root.join("archived_sessions")]
+        } else {
+            vec![root.join("projects")]
+        };
+        for dir in dirs {
+            for path in files(&dir, &mut warnings) {
+                if path.extension().is_none_or(|e| e != "jsonl") {
+                    continue;
+                }
+                if let Some(session) = identity(provider, &path, &mut warnings)
+                {
+                    let key = format!("{}:{}", provider, session.id);
+                    if keys.contains(&key) {
+                        sources.entry(key).or_default().insert(path);
+                    }
+                }
+            }
+        }
+    }
+    (sources, warnings)
+}
+
+pub(crate) fn identity(
+    provider: Provider,
+    path: &Path,
+    warnings: &mut Vec<String>,
+) -> Option<Session> {
+    let read = || -> Result<Option<Session>, String> {
+        let file = File::open(path).map_err(|e| e.to_string())?;
+        let mut session = None;
+        for line in BufReader::new(file.take(MAX_RECORD)).lines().take(64) {
+            let line = line.map_err(|e| e.to_string())?;
+            if line.trim().is_empty() {
+                continue;
+            }
+            let value: Value = serde_json::from_str(&line)
+                .map_err(|_| "unrecognized conversation header".to_owned())?;
+            if value.get("isSidechain").and_then(Value::as_bool) == Some(true)
+                || value.pointer("/payload/source/subagent").is_some()
+            {
+                return Ok(None);
+            }
+            parse::record(provider, &value, &mut session);
+            if session.is_some() {
+                return Ok(session);
+            }
+        }
+        Err("session identity not found in bounded header probe; refresh inventory".into())
+    };
+    match read() {
+        Ok(session) => session,
+        Err(error) => {
+            warnings.push(format!("{}: {error}", path.display()));
+            None
+        }
+    }
+}
+
+pub(crate) fn read_session(
     provider: Provider,
     path: &Path,
     warnings: &mut Vec<String>,
@@ -118,6 +249,7 @@ fn read_session(
         return None;
     }
     if let Some(s) = &mut session {
+        s.sources.push(path.to_path_buf());
         s.message_ids.clear();
         s.size_bytes = match fs::metadata(path) {
             Ok(metadata) => Some(metadata.len()),
@@ -135,7 +267,7 @@ fn read_session(
     session
 }
 
-fn directory_status(path: Option<&Path>) -> DirectoryStatus {
+pub(crate) fn directory_status(path: Option<&Path>) -> DirectoryStatus {
     let Some(path) = path else {
         return DirectoryStatus::Unknown;
     };
@@ -173,12 +305,14 @@ fn enrich_indices(
     }
 }
 
-fn merge(
+pub(crate) fn merge(
     sessions: &mut BTreeMap<(Provider, String), Session>,
     mut session: Session,
 ) {
     let key = (session.provider, session.id.clone());
     if let Some(old) = sessions.remove(&key) {
+        let mut sources = old.sources.clone();
+        sources.extend(session.sources.iter().cloned());
         let size = old
             .size_bytes
             .zip(session.size_bytes)
@@ -214,6 +348,7 @@ fn merge(
         (session.title, session.title_rank) = best_title;
         session.archived = archived;
         session.size_bytes = size;
+        session.sources = sources;
         (
             session.created_at,
             session.created_ms,
@@ -401,6 +536,50 @@ mod tests {
             no_git: true,
             provider: None,
         }
+    }
+
+    #[test]
+    fn incremental_refresh_rechecks_git_without_reparsing_histories() {
+        let store = Store::new();
+        let repo = store.0.join("project");
+        fs::create_dir(&repo).unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .args(args)
+                .current_dir(&repo)
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "{output:?}");
+        };
+        git(&["init", "-b", "main"]);
+        store.put("sessions/demo.jsonl", serde_json::json!({"type":"session_meta", "payload":{"id":"demo", "cwd":repo}}).to_string().as_bytes());
+        let options = ScanOptions {
+            codex_home: store.0.clone(),
+            claude_home: store.0.clone(),
+            no_git: false,
+            provider: Some(Provider::Codex),
+        };
+        let mut cache = cache::ParseCache::new();
+        let before = scan_cached(&options, &mut cache, |_| {});
+        assert_eq!(
+            before.sessions[0].git.as_ref().unwrap().branch.as_deref(),
+            Some("main")
+        );
+        fs::write(repo.join("new-file"), "local change").unwrap();
+        git(&["symbolic-ref", "HEAD", "refs/heads/another"]);
+        let mut counters = ScanProgress::default();
+        let after = scan_cached(&options, &mut cache, |p| counters = p.clone());
+        assert_eq!(counters.files_read, 0);
+        assert_eq!(counters.files_reused, 1);
+        let info = after.sessions[0].git.as_ref().unwrap();
+        assert_eq!(info.branch.as_deref(), Some("another"));
+        assert_eq!(info.changes.untracked, 1);
+        fs::remove_dir_all(repo).unwrap();
+        assert_eq!(
+            scan_cached(&options, &mut cache, |_| {}).sessions[0]
+                .directory_status,
+            DirectoryStatus::Missing
+        );
     }
 
     #[test]

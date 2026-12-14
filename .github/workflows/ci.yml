@@ -17,6 +17,10 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  binaries:
+    name: Downloadable builds
+    uses: ./.github/workflows/binaries.yml
+
   # Tests run on all three platforms the template claims as
   # first-class: a suite that only ran on Linux would never
   # exercise the Windows/macOS path handling and process spawning
@@ -173,12 +177,12 @@ jobs:
       - name: Third-party licence file generates
         run: |
           for t in x86_64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin; do
-            cargo xtask licenses --package sessionary --target "$t" --out "$RUNNER_TEMP/$t/"
+            cargo xtask licenses --package sessionary --target "$t" --out "$RUNNER_TEMP/$t-NOTICES.txt"
           done
 
-  # The report runs from disk; tests use synthetic stores and no server.
+  # Browser tests use synthetic stores for the offline report and local app.
   browser:
-    name: Standalone report
+    name: Report and local app
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

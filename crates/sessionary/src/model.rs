@@ -2,11 +2,20 @@ use std::collections::BTreeSet;
 use std::fmt;
 use std::path::PathBuf;
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Provider whose local history contains a session.
 #[derive(
-    Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+    Serialize,
+    Deserialize,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum Provider {
@@ -26,7 +35,7 @@ impl fmt::Display for Provider {
 }
 
 /// Explicit store roots and collection preferences.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ScanOptions {
     /// Codex home, containing sessions and its title index.
     pub codex_home: PathBuf,
@@ -39,7 +48,7 @@ pub struct ScanOptions {
 }
 
 /// A point-in-time inventory; warnings indicate incomplete collection.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Inventory {
     /// UTC snapshot generation time, distinct from session activity.
     pub generated_at: String,
@@ -49,8 +58,44 @@ pub struct Inventory {
     pub warnings: Vec<String>,
 }
 
+/// Current phase of an inventory scan, without private session metadata.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScanPhase {
+    /// Finding conversation files in provider stores.
+    #[default]
+    Discovering,
+    /// Parsing discovered top-level conversation files.
+    Reading,
+    /// Checking recorded working-directory availability.
+    CheckingDirectories,
+    /// Inspecting Git state for distinct working directories.
+    CheckingGit,
+    /// All inventory checks have finished.
+    Complete,
+}
+
+/// Live scan counters. Detected sessions are distinct provider/session pairs.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct ScanProgress {
+    /// Work currently underway.
+    pub phase: ScanPhase,
+    /// Distinct recognized top-level sessions processed so far.
+    pub sessions_detected: usize,
+    /// Conversation files read, including duplicate or unsupported histories.
+    pub files_read: usize,
+    /// Conversation files whose metadata was reused without parsing.
+    pub files_reused: usize,
+    /// Distinct working directories whose Git inspection finished.
+    pub directories_checked: usize,
+    /// Distinct recorded working directories to inspect for Git state.
+    pub directories_total: usize,
+}
+
 /// Whether the recorded working directory can currently be used.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
+#[derive(
+    Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum DirectoryStatus {
     /// No directory was recorded.
@@ -80,7 +125,7 @@ impl DirectoryStatus {
 }
 
 /// Conversation messages, excluding tool-only records and duplicate IDs.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Messages {
     /// Recorded user messages.
     pub user: u64,
@@ -89,7 +134,7 @@ pub struct Messages {
 }
 
 /// Metadata for one stored top-level conversation.
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Session {
     /// Source provider.
     pub provider: Provider,
@@ -119,6 +164,7 @@ pub struct Session {
     /// True for a Codex archived-session record.
     pub archived: bool,
     /// Live status is unknown when observing history without hooks.
+    #[serde(skip_deserializing, default = "unknown_status")]
     pub status: &'static str,
     /// Current worktree state, when Git inspection succeeded.
     pub git: Option<GitInfo>,
@@ -132,6 +178,12 @@ pub struct Session {
     pub(crate) message_ids: BTreeSet<String>,
     #[serde(skip)]
     pub(crate) title_rank: u8,
+    #[serde(skip)]
+    pub(crate) sources: Vec<PathBuf>,
+}
+
+fn unknown_status() -> &'static str {
+    "unknown"
 }
 
 impl Session {
@@ -157,12 +209,13 @@ impl Session {
             created_ms: None,
             message_ids: BTreeSet::new(),
             title_rank: 0,
+            sources: Vec::new(),
         }
     }
 }
 
 /// Counts describe a worktree and do not attribute edits to a session.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Changes {
     /// Files with staged changes.
     pub staged: usize,
@@ -181,7 +234,7 @@ impl Changes {
 }
 
 /// Current state of one distinct Git worktree.
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct GitInfo {
     /// Canonical worktree root reported by Git.
     pub root: PathBuf,

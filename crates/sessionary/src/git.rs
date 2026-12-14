@@ -1,10 +1,20 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use crate::{GitInfo, Session};
 
-pub(crate) fn attach(sessions: &mut [Session]) {
+pub(crate) fn attach(
+    sessions: &mut [Session],
+    mut progress: impl FnMut(usize, usize),
+) {
+    let total = sessions
+        .iter()
+        .filter_map(|s| s.cwd.as_ref())
+        .collect::<HashSet<_>>()
+        .len();
+    let mut checked = 0;
+    progress(checked, total);
     let mut directories = HashMap::new();
     let mut worktrees = HashMap::new();
     for session in sessions {
@@ -12,9 +22,12 @@ pub(crate) fn attach(sessions: &mut [Session]) {
             session.git_error = Some("no working directory recorded".into());
             continue;
         };
-        let result = directories
-            .entry(cwd.clone())
-            .or_insert_with(|| inspect(cwd, &mut worktrees));
+        let result = directories.entry(cwd.clone()).or_insert_with(|| {
+            let result = inspect(cwd, &mut worktrees);
+            checked += 1;
+            progress(checked, total);
+            result
+        });
         match result {
             Ok(info) => session.git = Some(info.clone()),
             Err(error) => session.git_error = Some(error.clone()),
@@ -204,10 +217,10 @@ u UU ignored conflict\0? new file\0! ignored\0").unwrap();
         assert_eq!(cache.len(), 1);
         assert!(inspect(&root.join("missing"), &mut cache).is_err());
         let mut session = Session::new(crate::Provider::Codex, "demo".into());
-        attach(std::slice::from_mut(&mut session));
+        attach(std::slice::from_mut(&mut session), |_, _| {});
         assert!(session.git_error.is_some());
         session.cwd = Some(root.clone());
-        attach(std::slice::from_mut(&mut session));
+        attach(std::slice::from_mut(&mut session), |_, _| {});
         assert!(session.git.is_some());
         std::fs::remove_dir_all(&root).unwrap();
     }

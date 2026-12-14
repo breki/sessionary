@@ -3,14 +3,14 @@
 ## Project
 
 Sessionary is a local Rust CLI that inventories Codex and Claude Code
-sessions and generates a standalone searchable, sortable HTML report.
+sessions, generates standalone HTML reports, and serves a local Paths app.
 Targets: Linux and Windows, with portable foundations for macOS.
 
 - `crates/sessionary`: library, CLI, embedded HTML/CSS/JavaScript.
 - `xtask`: project tooling using the published `rustbase-xtask` crate.
 - `e2e/tests`: real-browser tests using synthetic session fixtures.
 - Node.js and Playwright are development tools, not runtime requirements.
-- No application server, Svelte/Axum stack, deployment agent or updater.
+- Optional loopback Rust server; no Node runtime, deployment or updater.
 
 Read `docs/design.md` for data semantics. Template provenance lives in
 `.template-sync.toml`; maintain published shared libraries upstream.
@@ -23,9 +23,17 @@ not consent. Never choose an answer or proceed on a timeout.
 **Write plainly.** Narrate meaningful work and distinguish verified
 behavior from assumptions. Preserve unrelated work and keep commits scoped.
 
-Collection is local and read-only. Never fetch Git remotes or mutate agent
-stores. Never commit real sessions, transcripts, reports, credentials,
-machine names, personal home paths or Git remotes. Use synthetic fixtures.
+Collection is local and read-only. Never fetch Git remotes. Only explicit
+web-app removal/restore operations may move conversation files in agent
+stores. A path-table or session-details Move to Trash click authorizes an
+immediate move; Move selected to Trash authorizes selected sessions or the
+sessions selected through overview path rows. Checkboxes and
+Select Missing only change the selection.
+There are no marking or removal-review workflows. Permanent deletion requires
+confirmation and is restricted to Sessionary trash. Shared provider
+indexes/databases and related histories must remain untouched. Never commit
+real sessions, transcripts, reports, credentials, machine names, personal
+home paths or Git remotes. Use synthetic fixtures.
 Treat titles, paths and Git metadata as private user data. Escape metadata
 in HTML and prevent terminal control sequences in human-readable output.
 
