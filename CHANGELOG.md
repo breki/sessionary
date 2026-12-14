@@ -84,3 +84,8 @@
 - Keep the runtime CLI-only with embedded report assets; remove unused web,
   deployment and cache-cleanup scaffolding, and repair the stop-hook Boolean
   guard with regression tests.
+
+### Fixed
+
+- Accept canonical Windows paths in storage validation so the local app can open
+  state and provider stores, while retaining symlink and traversal checks.

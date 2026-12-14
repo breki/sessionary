@@ -30,6 +30,11 @@ pub(super) fn checked(path: &Path) -> Result<()> {
             ));
         }
         current.push(component);
+        // A Windows drive/UNC prefix needs its root separator before it
+        // names a filesystem path; a bare verbatim prefix cannot be read.
+        if matches!(component, Component::Prefix(_)) {
+            continue;
+        }
         match fs::symlink_metadata(&current) {
             Ok(m) if m.file_type().is_symlink() => {
                 return Err(Error::Invalid(
@@ -156,4 +161,19 @@ pub(super) fn digest(path: &Path) -> Result<(u64, String)> {
         size += u64::try_from(n).unwrap_or(u64::MAX);
     }
     Ok((size, format!("{:x}", hash.finalize())))
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_canonical_windows_paths_and_missing_children() {
+        let root = std::env::current_dir().unwrap().canonicalize().unwrap();
+        assert!(
+            matches!(root.components().next(), Some(Component::Prefix(p)) if p.kind().is_verbatim())
+        );
+        checked(&root).unwrap();
+        checked(&root.join("sessionary-absent-fixture")).unwrap();
+    }
 }
